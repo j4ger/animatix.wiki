@@ -1,0 +1,101 @@
+# Animatix Roadmap
+
+Canonical source of truth for **remaining** work. Completed, resolved, and
+closed work lives in git history — do not re-add it here.
+
+## Delivery Plan (Planned, Not Scheduled)
+
+| Priority | Milestone | User outcome | Dependency |
+|---|---|---|---|
+| P0 | First-run project and video delivery | Install, create an independent project, preview, and export a narrated MP4 without Rust or a repository checkout | Cross-platform packaging/encoding acceptance |
+| P0 | Reliable editing and language behavior | Format, edit in the GUI, and animate documented properties without unexplained source or visual changes | Runs alongside first-run work; blocks broad template rollout |
+| P1 | Parameterized templates and batch production | Supply data once, preview variants, and render multiple versions of a multi-scene work | Reliable defaults, source round-trips, and export |
+| P2 | Video footage in explanatory animations | Place a recording or clip alongside diagrams and export synchronized results | Stable media/export contract; preview/export parity |
+
+### P0 — First-run delivery & editing reliability
+- **Desktop acceptance:** Exercise release ZIPs on clean macOS and Windows machines (without developer SDKs) to install, create an external project, preview, and export a 30s narrated MP4 without Rust.
+- **Selectable tracks:** Define delivery formats and player support for embedded subtitles and alternate audio tracks derived from scene/clip timing.
+- **Narration/caption timing acceptance:** Validate one shared cue/time source for captions, scene holds, and recorded audio across holds, boundaries, and forward/reverse seeks on an actual output device.
+- **Workbench source write-back:** Keep the workbench source-only; require comment-preserving diffs before any timeline write-back.
+
+### P1 — Parameterized templates & portable corpus
+- **Work-level inputs:** Extend single-scene numeric `runtime_inputs` and `--set`/`data-vars`/`setVars()` to typed work-level inputs (defaults, bounds, enums, structured values) across multi-scene compositions with one validation contract across CLI, GUI, and web; add JSON/CSV ingestion and a local batch queue with per-item progress, cancellation, retry, and effective-parameter provenance.
+- **Portable authoring & motion corpus:** Build tested landscape/portrait/square templates with content budgets and a small motion-coverage corpus (data reduction, rank overtaking, kinetic text, explanatory diagram) recording native/composed/unsupported status per case.
+
+### P2 — Video footage & workbench acceptance
+- **Video acceptance:** Validate the [Video actor](Video-Clips) in distributed desktop packages (real-time playback, audible seeking, decode/cache memory) and measure mobile/long-clip seek and transfer costs on web. Add media import and richer clip inspection in Studio.
+- **Workbench acceptance:** Verify audible preview/seeking and narration sync on a real audio device; reproduce and pin relative-path media opens; run Windows/macOS acceptance and screen-reader verification; integrate audit/storyboard evidence and generated/component source provenance into Studio ([Workbench](Desktop-Workbench)).
+- **Higher-order `evolve` integrators (`rk4` / Velocity Verlet):** Add built-in Runge–Kutta 4 and Velocity Verlet integrators for [`evolve`](spec.md#stateful-simulation-evolve) blocks; requires designing declarative ODE / acceleration DSL syntax (beyond imperative single-step updates) before implementation.
+- **`Space3D` optional shadow maps:** Add opt-in directional shadow maps for `Space3D` lighting.
+
+
+## Known Engine Bugs & Design Gaps
+
+| Area | Issue | Notes |
+|---|---|---|
+| Actions / Easing | `pulse intensity` additive semantics & coupled ease sync | Consider a lint for `intensity > 1` or percentage semantics, a motion-vocabulary lint, and sync warnings for coupled ease pairs; `elastic` naming vs scalar progress semantics. |
+| Effects | Backdrop & region mask limits | Backdrop reads live target (no content underneath frost); overlapping backdrop scopes are unmerged; non-rectangular scopes need real region masks beyond SDF rounded rects. |
+| `Code` | Custom syntax highlighting themes | Arbitrary per-role palettes / `.tmTheme` deferred until a concrete content need. |
+| `Icon` | Typed `icon` property / namespace | `Path` currently accepts `icon: "<name>"` as raw kebab-case strings ([Icon names](Primitives#icon-names)); explore a typed `icons::...` namespace or compile-time icon validation instead of untyped strings. |
+| Pixel A/B | Cross-process byte nondeterminism on text/glyph scenes | Suspect glyph rasterization/shaping order; engine A/B checks currently require same-binary and positive controls. |
+| GUI tests | Headless panel-level screenshot regression | Extend `--demo-script` beyond play/pause/scrub to switch tabs and open dialogs. |
+
+## Governance & Architecture Follow-Ups
+
+### Structure gate (active)
+Governed by [`ecs.md`](ecs.md#7-structure-gate): `tools/quality/structure.sh` fails on a production file >1500 lines (tests >2000), a production function >250 lines (tests >300), or a stale row in `tools/quality/function-size-allowlist.tsv`. A split deletes its row and never raises one.
+
+### Extension follow-ups (primitive abstraction gaps)
+Current dispatch paths and accepted boundaries live in [`architecture.md`](architecture.md). Only pursue these gaps when driven by a concrete extension, feature, or profile — not for purity:
+
+| # | Gap | Current state | Ideal (if pursued) |
+|---|---|---|---|
+| G1 | Build side not unified | Built-in lowering lives in `BehaviorDef` family `build_extra` under `timeline/behavior/builtin/` and `timeline/build/actor/`; `Primitive::build` is the extension path. | Each primitive's `build()` owns its logic; shapes/containers route through the trait. |
+| G2 | Property system is partly kind-centric | `PrimitiveInfo::own_properties` / `Applicable::PrimitiveOwned` handle actor-exclusive properties; remaining gap is shared-property applicability (`Applicable::includes`) and runtime defaults in `property_registry/` and `property_engine/`. | Shared applicability and runtime defaults declared on the primitive; `kind` reduced to an internal cache key. |
+| G3 | Overlapping taxonomies | `PrimitiveArchetype` is in place, while `ShapeKind`, `ActorCategory`, `PrimitiveCategory`, `ChildProcessing`, and `PrimitiveFamily` remain mutually mapped and drift-pinned. | One capability description per primitive with derived views. |
+| G4 | Shape semantics partly outside trait | `vector_shape_uses_custom_path` / `exposes_tip_size` live as `ShapeType` free functions in `timeline/shapes/defaults.rs`. | Shape behavior on the primitive (or `ShapeType` as a primitive view). |
+| G5 | Fixed child strategy enum | `ChildProcessingKind::{Generic,Filter,Backdrop,Mask,Captions}` is a closed set. | Keep as-is pending a concrete extension need. |
+| G6 | Fixed `RenderCommand` ABI | `#[non_exhaustive]` enum with manual `execute`/`local_bounds` dispatch (`primitives/mod.rs`). | Extensible draw primitives if extensions need custom commands. |
+
+Recommended order if pursued: **G2 → G1 → G3/G4/G6** (opportunistic); keep **G5** as-is.
+
+### Review workflow follow-ups
+- Collect reproducible human review notes tied to source, actor, time, and frame.
+- External/on-device AI critic and review dataset export remain deferred until human review yields reusable evidence with stable source and frame identities.
+
+## Browser & Web Playback Performance
+
+Method and baselines live in [`performance_evaluation.md`](performance_evaluation.md). Pin `set_render_scale` and prefer `web/dev/perf-probe.html` for A/B comparisons.
+
+| Item | Scope | Status |
+|---|---|---|
+| Hardware page & multi-player cadence | Re-run `web/tools/test/web-page-perf.mjs` and 1/3/6-player fixed-raster measurements on weaker hardware and after rendering changes; validate real-rAF cadence on real GPU hardware. | Needs weaker-hardware / post-change runs |
+| Rich-content startup attribution | Profile preparation and font loading with paired startup/long-task measurements before changing concurrency. | Measurement first |
+| Attribute GPU-side Web vs native gap | Narrowed away from fill rate, present blit, and pass count; sits inside Dawn's dispatch/barrier handling + per-frame upload (~0.22 ms/MB). Needs RenderDoc or Dawn trace capture. | Not started |
+| `wasm-opt` speed pass | Release builds use `-Oz`; untested for speed impact. | Not started |
+| Scale-animated `Filter` browser A/B | Re-run browser A/B for `FilterBackend::set_raster_scale` and `EffectParamUnit::Pixel`. | Needs browser A/B |
+| Hardware WebGPU backdrop & mixed-capability smoke | Measure backdrop filter timing ([smoke fixture](https://github.com/j4ger/animatix/blob/main/web/dev/vello-gpu-backdrop.amx)) and mount mixed plain/`Text`/`Math`/`Code`/`Image`/`Svg`/raster players on one page under hardware WebGPU. | Open |
+| Fixed per-embed frame cost & non-disjoint filter chains | Remaining per-embed fixed overhead and non-disjoint filter chains beyond `FilterAtlas` ROI coalescing; needs hardware re-measurement on Intel UHD 770 (prior P1 floor: 63–71 ms on 13-scope `30_effects_catalog`). | Not scheduled |
+
+### GPU-less Dev-Container Performance Estimation (Evaluate in Container)
+In dev containers without hardware GPUs, direct software-raster (`SwiftShader` / `Lavapipe`) `gpu_drain` timings distort fragment-heavy `Blur`/`Bloom` scenes by ~20–72× and invert real-GPU bottleneck ordering. Remaining container workflow items:
+1. **Host-side `wasmtime` execution timing micro-benchmarks**: `web/tools/bench-wasm-simd.sh` (`wasmtime compile -W simd=y`) and `gpu_budget` cover codegen and GPU budget checks; remaining work is host-side execution timing micro-benchmarks under `wasmtime -W simd=y` for `wasm32` strip-encode A/Bs (`wasm-opt -Oz` vs `-O2/-O3`).
+2. **Container browser SwiftShader discipline**: When running headless Chromium + SwiftShader in containers, evaluate only `cpu_submit_ms`, startup/build timings, `wasm_memory_bytes`, and `FrameDedup` hit rates — never use SwiftShader `gpu_drain` / `batch_ms` for GPU performance ranking.
+
+## Release validation still requiring live evidence
+
+The release process requires an explicitly chosen version and tag with finalized release notes at `docs/releases/<version>.md` (see [Prepare a versioned release](Build-and-Run#prepare-a-versioned-release)).
+
+- Validate the next authorized versioned release end to end (tag identity, release notes, artifacts, publication) and verify downloaded native binaries on target platforms (including Linux portability outside Nix).
+- Compare published site and SDK manifests with release source identity; verify Vello GPU packages and Web SDK on remaining target platforms while keeping previous immutable builds for rollback.
+- Reconcile the direct Pages upload workflow with the journal-backed publisher so only the journal-backed workflow can write to the canonical project ([Pages deployment](Cloudflare-Pages-Deployment#current-state)).
+
+## Engine Performance Backlog
+
+- **Callable/plan regressions & property dispatch audit:** Investigate remaining material regressions in callable/plan module/component builds against pre-migration baselines; audit `read_property_value*` and property write dispatch against `Self::field_for_property`.
+- **Text shaping & layout:** Measure cache misses, dynamic wrapping, grouped `Math` compilation, and precomputed line clips for stable kinetic text.
+- **GPU procedural curves & chart strips:** Benchmark GPU curve evaluation vs CPU sampling (`crates/animatix/src/timeline/plot/` & `crates/animatix-render/src/instanced_line.rs`) on dense animated fixtures before integrating.
+- **In-frame parallel root-subtree evaluation (trigger-gated):** Deferred until evaluate-only CPU cost approaches a few milliseconds (currently ~15 µs for 60-actor modifier scenes); requires `World: Sync` and per-thread scratch caches.
+- **Timeline storage follow-ups (trigger-gated):** Only split `GeometryTracks`/`StyleTracks` into sparse components if they exceed 30% of live heap bytes in a real scene, or move `shape_memos` off `World` if profiling shows material per-entity overhead.
+- **Slot-table frame environment for arbitrary `Value` reads:** Compiled modifiers and plots already execute on the 8-byte dual-rail register VM (`crates/animatix/src/timeline/vm/`) with typed `FrameOverrides` (`crates/animatix/src/timeline/modifiers/overrides.rs`); only lower remaining host-side `Value` reads to `(EntityId, PropertyId)` slots if `stage/build_frame_env` dominates a real scene.
+- **`Space3D` perspective analytic shaders:** Add analytic perspective `Sphere`/`Cylinder` shaders to replace tessellated meshes on perspective views. (`SpatialDepthMode::Reference` golden pixel oracle, 1×1 `SpatialHitMode::Pixel` interactive picking, and non-finite `NaN`/`Inf` geometry guards remain CPU by design.)

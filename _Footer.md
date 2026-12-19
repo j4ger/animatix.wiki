@@ -1,0 +1,1 @@
+<sub>Automatically synced from [`docs/`](https://github.com/j4ger/animatix/tree/main/docs) in [j4ger/animatix](https://github.com/j4ger/animatix). To update documentation, please open a Pull Request.</sub>
